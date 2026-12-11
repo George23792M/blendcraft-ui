@@ -25,3 +25,19 @@ Verified: 2026-12-10
 Sources: src/main.jsx, src/App.jsx, src/hooks/, src/components/, src/services/subscriptionApi.js, src/utils/payloadHelpers.js
 Verified: 2026-12-11
 
+## 2026-12-11 - Subscriber validation response mapping
+- Trigger: Refresh-mode report of missing first_name/last_name showing "Validation failed" under email.
+- What worked:
+  - Traced submission through `App` -> `useSubscriptionForm.submitForm` -> `buildSubscriptionPayload` -> `createSubscription` -> shared `submitError` -> `SubscriberEmailField`.
+  - Confirmed the tagged backend custom 400 validation envelope and CORS configuration.
+- What went wrong / was missing:
+  - The KB had previously described API 422 parsing generically but did not record the backend custom 400 `message/errors` shape or the one-string email-only error rendering convention.
+- Lesson (actionable rule for next time):
+  - For form/API mismatch reports, inspect (1) payload construction, (2) backend exception shape, (3) service response parser, (4) hook error state, and (5) field component rendering before attributing the defect.
+  - Do not describe CORS as response mapping; it only controls browser access.
+- KB files changed: index.md, architecture.md, components/subscription-wizard.md, engineering-problems.md, infrastructure.md, learnings.md
+- Confidence: high
+
+Sources: src/App.jsx, src/hooks/useSubscriptionForm.js, src/components/StepSubscriberForm.jsx, src/services/subscriptionApi.js, src/utils/payloadHelpers.js, src/utils/validationHelpers.js, D:\llm-projects\smoothie-registration\main.py, D:\llm-projects\smoothie-registration\app\exception_handler.py, D:\llm-projects\smoothie-registration\app\schemas\error_schema.py, D:\llm-projects\smoothie-registration\app\routes.py
+Verified: 2026-12-11
+
