@@ -1,0 +1,151 @@
+plan:
+  id: 20261210-blendcraft-user-documentation
+  title: Create BlendCraft user documentation
+  goal: Replace template-level documentation and add concise setup, workflow, troubleshooting, and API integration guidance grounded in the verified frontend and KB findings.
+  created: 2026-12-10
+  status: draft
+  context:
+    language: javascript
+    frameworks: [react, vite, tailwind]
+    standards: [typescript]
+    build_command: "npm run build"
+    test_command: null
+    conventions: ["React and JavaScript source code is in src/", "Markdown documentation is in docs/", "npm scripts and package-lock.json are the dependency setup authority", "existing project-specific findings live in docs/kb/"]
+  assumptions:
+    - "The intended audience is end users plus operators or developers setting up the browser client."
+    - "The API integration is a separate backend; no backend source or schema is available in this repository."
+    - "A local API is expected on http://127.0.0.1:5000 unless API configuration overrides it."
+  risks:
+    - "Documented API examples may become misleading if exact request or response schemas differ from the frontend assumptions."
+    - "Production environment configuration cannot be documented from a checked-in value because .env.production is empty."
+  tasks:
+    - id: T1
+      title: Replace the Vite README
+      description: Rewrite README.md as the project entry point with a short product description, prerequisites, npm setup and commands, documented API configuration placeholders, and links to the user documentation set.
+      depends_on: []
+      status: pending
+      files:
+        - path: README.md
+          action: edit
+          purpose: Replace template documentation with concise BlendCraft project onboarding.
+          symbols: []
+      acceptance_criteria:
+        - "README.md contains npm install and npm run dev setup, npm run build and npm run lint commands, and no Vite template wording."
+        - "README links to the getting-started, user-guide, troubleshooting, and API integration documents."
+        - "No real environment value or secret is copied into the README."
+      test_scenarios:
+        - name: README setup links resolve
+          type: integration
+          expected: "All relative documentation links point to existing files."
+        - name: README contains no secret-like values
+          type: security
+          expected: "Only variable names and non-sensitive examples are shown."
+    - id: T2
+      title: Add local setup documentation
+      description: Create docs/getting-started.md covering Node and npm prerequisites, installation, local API reachability, Vite startup, the default fallback URL, the two supported runtime configuration mechanisms, and basic build and preview commands without exposing configuration secrets.
+      depends_on: [T1]
+      status: pending
+      files:
+        - path: docs/getting-started.md
+          action: create
+          purpose: Document first-time local setup and startup.
+          symbols: []
+      acceptance_criteria:
+        - "The guide distinguishes the default API origin, VITE_API_URL, and window.__ENV__.API_URL precedence without inventing deployment values."
+        - "The guide states that the application may still load with fallback allergens if the allergy service is unavailable."
+        - "Environment guidance does not provide or request storage of secrets in source-controlled files."
+      security_notes:
+        - "A02: Do not document or commit API credentials or other .env secrets; treat browser-visible configuration as public."
+        - "A05: Do not present an insecure external API origin or deployment setup as verified if repository configuration is unavailable."
+      test_scenarios:
+        - name: Getting-started commands are accurate
+          type: integration
+          expected: "npm install, npm run dev, npm run build, npm run lint, and npm run preview match package.json."
+        - name: API configuration examples contain no secrets
+          type: security
+          expected: "Examples name variables or origins only and include no credential material."
+    - id: T3
+      title: Add end-user workflow documentation
+      description: Create docs/user-guide.md from the refreshed KB and verified components, documenting all three wizard steps, validation behavior, fallback allergen handling, confirmation fields, reset behavior, and supported plan names.
+      depends_on: [T1]
+      status: pending
+      files:
+        - path: docs/user-guide.md
+          action: create
+          purpose: Give users a complete, concise guide to completing and resetting the subscription wizard.
+          symbols: []
+      acceptance_criteria:
+        - "The guide covers plan and schedule selection, calorie validation, allergy selection and fallback, subscriber details, confirmation, and reset."
+        - "Any source spelling inconsistency is disclosed accurately only where it may affect API-facing plan names."
+        - "The guide does not claim backend success semantics beyond the response fields visible to the frontend."
+      test_scenarios:
+        - name: User guide matches the three wizard steps
+          type: integration
+          expected: "Step 1, Step 2, and Step 3 behaviors correspond to App.jsx and verified step components."
+        - name: Fallback behavior is documented
+          type: integration
+          expected: "The guide states that built-in allergen choices appear and Retry is available after an allergy API failure."
+    - id: T4
+      title: Add troubleshooting documentation
+      description: Create docs/troubleshooting.md for startup failures, API connection failures, allergen loading fallback and retry, submission errors including validation responses, browser/API/CORS symptoms, reset behavior, and no automated-test availability.
+      depends_on: [T1]
+      status: pending
+      files:
+        - path: docs/troubleshooting.md
+          action: create
+          purpose: Provide actionable checks for common local setup and wizard failures.
+          symbols: []
+      acceptance_criteria:
+        - "Troubleshooting distinguishes client validation failures, allergen fallback, network/API failures, and successful confirmation."
+        - "CORS guidance is conditional and does not claim the repository contains server configuration."
+        - "No unsupported backend restart or deployment procedure is presented."
+      test_scenarios:
+        - name: Troubleshooting covers verified symptoms
+          type: integration
+          expected: "Each common symptom links to a safe check tied to a source or package script."
+    - id: T5
+      title: Add API integration reference
+      description: Create docs/api-integration.md that identifies the GET and POST endpoints, runtime base URL behavior, request shape categories visible to the frontend, and fallback/response handling while clearly marking exact backend schemas and authentication as unverified.
+      depends_on: [T1]
+      status: pending
+      files:
+        - path: docs/api-integration.md
+          action: create
+          purpose: Give integrators a bounded reference that does not invent backend contracts.
+          symbols: []
+      acceptance_criteria:
+        - "The document lists GET /api/v1/allergens and POST /api/v1/customers/register with the known methods and content types."
+        - "The request payload is described as frontend-shaped and exact backend field requirements are marked unverified."
+        - "No OpenAPI, authentication, response schema, or production deployment claim is presented as verified."
+      security_notes:
+        - "A01/A02: Do not add authentication credentials or assume authorization behavior; mark auth as an open backend prerequisite."
+        - "A09: Document that API and browser errors should be inspected from network and console diagnostics without publishing sensitive payload data."
+      test_scenarios:
+        - name: API integration matches implemented endpoints
+          type: integration
+          expected: "The two endpoint paths and GET/POST methods match subscriptionApi.js."
+        - name: Unverified backend details are labeled
+          type: integration
+          expected: "Schema, auth, CORS, and production configuration are clearly identified as unknown or repository-unverified."
+    - id: T6
+      title: Integrate existing KB links
+      description: Update docs/kb/index.md with links from the engineering knowledge base to the maintained user-facing docs and clarify that KB architecture notes are for internal context rather than a substitute for user setup guidance.
+      depends_on: [T1, T2, T3, T4, T5]
+      status: pending
+      files:
+        - path: docs/kb/index.md
+          action: edit
+          purpose: Connect existing KB findings to the new public documentation set.
+          symbols: []
+      acceptance_criteria:
+        - "docs/kb/index.md links to README.md and each new docs/*.md file."
+        - "Existing KB entries remain intact and no stale Vite-template status is left in the index."
+      test_scenarios:
+        - name: KB public-document links resolve
+          type: integration
+          expected: "Every user-document link added to the index resolves from docs/kb/index.md."
+  out_of_scope:
+    - "Backend implementation or changes."
+    - "Deployment configuration or infrastructure provisioning."
+    - "Production secrets or real API credentials."
+    - "Adding an automated test suite."
