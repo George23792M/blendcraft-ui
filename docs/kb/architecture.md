@@ -30,6 +30,15 @@ flowchart LR
 ## Data flow
 User input updates form state in `useSubscriptionForm`. Step navigation validates plan dates and calorie bounds. Allergy selections update API-ready dietary flags. At submission, the payload helper trims names and email and converts numeric values, then `createSubscription` POSTs JSON. A successful response replaces the wizard with `ConfirmationCard`.
 
+## Subscriber validation and API error mapping
+- Step 3 has browser-side email validation only: `getSubscriberValidationError(payload)` rejects missing/invalid email before the request.
+- Missing or invalid `first_name` and `last_name` are not rejected locally; they are sent as trimmed strings and the FastAPI backend may reject them.
+- `App` passes one `submitError` string from `useSubscriptionForm` to `StepSubscriberForm`.
+- `SubscriberNameFields` does not receive or render field-specific errors. `SubscriberEmailField` alone renders `submitError` and applies the error border, so any submission error is visually associated with email.
+- `createSubscription` currently recognizes only FastAPI's standard 422 `{ detail: [{ loc, msg, ... }] }` shape. It does not parse this project's custom 400 `{ message, errors: [{ location, message, type }] }` response.
+- When the custom backend response returns `"Validation failed"` under `message` and detailed entries under `errors`, the service currently falls back to `data.detail || data.message || ...`; it throws `"Validation failed"`. The hook stores that string, and the email component displays it.
+- The backend response shape is separate from CORS; CORS governs whether the browser may receive this response, while parsing governs how it is mapped to fields.
+
 ## React code flow
 1. `src/main.jsx` mounts `<App />` into the document's `root` element with `createRoot` and wraps it in `StrictMode`.
 2. `App` calls `useSubscriptionForm()` and `useAllergyOptions()`. These custom hooks keep the wizard's shared form state and the independently loaded allergy state out of the display components.

@@ -43,6 +43,14 @@ The app root composes `Header`, `StepProgress`, a state-selected step, and `Conf
 ## API payload
 The payload helper sends names, email, plan name, dates, and preferences including days, calorie bounds, allergies, and derived dietary flags.
 
+## Step 3 validation/error conventions
+- Controlled name and email inputs live in shared `formData`; `updateCustomerInput` clears the shared submit error on every input change.
+- Local browser validation is email-only: missing email and malformed email produce `submitError` strings before `createSubscription` is called.
+- The final payload trims all names and the email, and name fields default to `''` rather than `null`.
+- `submitError` is a single string, not a field keyed error map. `StepSubscriberForm` passes it only to `SubscriberEmailField`; `SubscriberNameFields` has no error props/rendering.
+- The service recognizes standard FastAPI 422 `data.detail` arrays, but the tagged backend registers a custom handler for `RequestValidationError` and returns HTTP 400 with `data.message` plus `data.errors`, where each item has `location`, `message`, and `type`.
+- Consequence: an HTTP 400 with first_name/last_name entries currently becomes the generic `Validation failed` string, and the UI renders it beneath the email field.
+
 ## Known implementation notes
 - Plan IDs include `protien` for the High-Protein configuration, with a corresponding spelling mismatch from standard English in the source; the submitted `plan_name` is “Seven Day High-Protien Plan”.
 - The UI normalizes several possible allergen response shapes.

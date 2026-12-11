@@ -1,3 +1,4 @@
+/** Provides pure validation helpers for the subscription wizard. */
 const EMAIL_REGEX = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
 
 export function getStep1ValidationError(formData) {
@@ -14,12 +15,29 @@ export function getStep1ValidationError(formData) {
   return '';
 }
 
+/** Returns the first subscriber validation message for legacy callers. */
 export function getSubscriberValidationError(payload) {
-  if (!payload.email) {
-    return 'Please enter your email address to register.';
+  const errors = getSubscriberValidationErrors(payload);
+  return Object.values(errors)[0] || '';
+}
+
+/** Validates subscriber fields independently for field-level form rendering. */
+export function getSubscriberValidationErrors(payload) {
+  const errors = {};
+  const firstName = String(payload.first_name || '').trim();
+  const lastName = String(payload.last_name || '').trim();
+  const email = String(payload.email || '').trim();
+
+  if (!firstName) {
+    errors.first_name = 'Please enter your first name.';
   }
-  if (!EMAIL_REGEX.test(payload.email)) {
-    return 'Please enter a valid email address.';
+  if (!lastName) {
+    errors.last_name = 'Please enter your last name.';
   }
-  return '';
+  if (!email) {
+    errors.email = 'Please enter your email address to register.';
+  } else if (!EMAIL_REGEX.test(email)) {
+    errors.email = 'Please enter a valid email address.';
+  }
+  return errors;
 }

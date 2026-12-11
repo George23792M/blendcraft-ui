@@ -1,0 +1,270 @@
+plan:
+  id: 20261211-field-validation-errors
+  title: Map subscription validation errors to fields
+  goal: Preserve email validation while mapping missing or invalid first_name and last_name from both local validation and the backend custom 400 envelope to their own inputs.
+  created: 2026-12-11
+  status: done
+  context:
+    language: javascript
+    frameworks: [react, vite]
+    standards: [typescript]
+    build_command: "npm run build"
+    test_command: "npm test"
+    conventions: ["React source under src/", "tests under tests/", "custom hooks own shared form state", "utilities handle pure validation/payload work", "services isolate fetch and HTTP parsing"]
+  assumptions:
+    - "The FastAPI backend returns custom HTTP 400 payloads shaped as {message, errors:[{location,message,type}]}; standard 422 detail arrays remain a supported fallback."
+    - "No source changes are required in the separate smoothie-registration repository."
+    - "Vitest-compatible dependency versions can be verified against the locked Vite 8 environment before installation."
+    - "Dedicated react, vite, and vitest standard folders were unavailable under C:\\Users\\13135\\.copilot\\standards; the plan uses the available typescript coding/testing/security folders plus verified project conventions."
+  risks:
+    - "A live backend response may differ from the inspected custom exception shape, so map parsing should remain defensive and retain a general submit error fallback."
+    - "There is no existing test suite or test folder; adding Vitest and DOM test dependencies expands package configuration."
+  tasks:
+    - id: T0
+      title: Add the JavaScript test foundation
+      description: Add Vitest and compatible React DOM test dependencies plus an npm test script; use package-lock as the reproducible dependency source and add tests/ as the project test folder.
+      depends_on: []
+      status: pending
+      files:
+        - path: package.json
+          action: edit
+          purpose: Add the test script and pinned-compatible test dependencies.
+          symbols: [scripts, devDependencies]
+        - path: package-lock.json
+          action: edit
+          purpose: Record reproducible test dependency resolution.
+          symbols: []
+      acceptance_criteria:
+        - "npm test executes the Vitest suite from the repository root."
+        - "Locked dependency versions are compatible with Vite 8 and React 19 before implementation proceeds."
+      test_scenarios:
+        - name: test runner initializes in the repository
+          type: unit
+          expected: Vitest discovers tests under tests/ and exits successfully.
+        - name: test runner executes the complete suite
+          type: unit
+          expected: npm test discovers all tests and exits successfully.
+        - name: targeted field-validation suite runs independently
+          type: unit
+          expected: The three field-validation test files pass when invoked directly.
+    - id: T1
+      title: Add local subscriber field validation
+      description: Extend validationHelpers so missing or invalid first_name, last_name, and email return a field-keyed error object while retaining existing email text and controlled submit behavior.
+      depends_on: [T0]
+      status: pending
+      files:
+        - path: src/utils/validationHelpers.js
+          action: edit
+          purpose: Normalize local subscriber validation into independent field errors.
+          symbols: [getSubscriberValidationErrors]
+      acceptance_criteria:
+        - "Missing or whitespace-only first_name returns a first_name field error."
+        - "Missing or whitespace-only last_name returns a last_name field error."
+        - "Missing or invalid email remains an email field error and no generic submit error is attached to it."
+      security_notes:
+        - "A04: validate trimmed string presence locally as a UX aid, not as a substitute for backend type/value validation."
+      test_scenarios:
+        - name: subscriber names and email validate independently
+          type: unit
+          expected: Each failing field appears only in its own field key.
+        - name: whitespace names and empty email return independent field errors
+          type: unit
+          expected: Missing values are reported for their exact input fields.
+        - name: malformed email remains an email-only field error
+          type: unit
+          expected: Invalid email text appears only under email.
+    - id: T2
+      title: Parse custom and standard API errors
+      description: Update subscriptionApi to normalize custom HTTP 400 errors and standard FastAPI 422 detail arrays into a structured error with fieldErrors, while retaining a general message fallback.
+      depends_on: [T0]
+      status: done
+      files:
+        - path: src/services/subscriptionApi.js
+          action: edit
+          purpose: Translate backend validation envelopes into structured field errors.
+          symbols: [createSubscription]
+      acceptance_criteria:
+        - "A custom 400 errors entry for body.first_name produces a fieldErrors.first_name message."
+        - "A custom 400 errors entry for body.last_name produces a fieldErrors.last_name message."
+        - "Email entries map to fieldErrors.email and non-field/backend entries preserve a general message."
+        - "The existing 422 detail-array fallback continues to map supported field locations."
+      security_notes:
+        - "A09: use backend messages as display text without rendering HTML; do not log credentials or payload contents."
+      test_scenarios:
+        - name: custom 400 envelope maps names to fields
+          type: unit
+          expected: createSubscription throws a structured error containing first_name and last_name messages.
+        - name: malformed or unrelated API error has generic fallback
+          type: unit
+          expected: The thrown error exposes a safe general message and no fabricated field mapping.
+        - name: custom 400 dotted and array locations map supported fields
+          type: unit
+          expected: body.first_name, body.last_name, body.email and array locations normalize to fieldErrors.
+        - name: standard 422 detail arrays remain supported
+          type: unit
+          expected: FastAPI loc arrays map supported fields to fieldErrors.
+        - name: empty payload returns a status-based generic fallback
+          type: unit
+          expected: No fieldErrors are fabricated and the status fallback is safe.
+    - id: T3
+      title: Store and clear field-level form errors
+      description: Replace submission of only one submitError for Step 3 with fieldErrors state in useSubscriptionForm, while preserving submitError as an unrelated/general fallback.
+      depends_on: [T1, T2]
+      status: pending
+      files:
+        - path: src/hooks/useSubscriptionForm.js
+          action: edit
+          purpose: Own local and API field errors, clear only the edited field, and reset all errors.
+          symbols: [useSubscriptionForm]
+      acceptance_criteria:
+        - "Local validation sets field-specific state and does not call createSubscription."
+        - "API validation catches structured fieldErrors and exposes first_name, last_name, and email independently."
+        - "Editing an input clears that field's error and clearing/resetting the form clears fieldErrors and submitError."
+      test_scenarios:
+        - name: missing local name fields prevent submission
+          type: unit
+          expected: No API call occurs and fieldErrors contain name messages.
+        - name: backend name errors replace only field entries
+          type: unit
+          expected: Name fields receive backend messages and submitError remains empty.
+        - name: editing an input clears only that field
+          type: unit
+          expected: updateCustomerInput removes only the edited field error.
+        - name: reset clears field and submit errors
+          type: unit
+          expected: resetForm restores both fieldErrors and submitError to empty state.
+    - id: T4
+      title: Render errors on subscriber name and email inputs
+      description: Pass fieldErrors through App and StepSubscriberForm, add field-level message and border rendering for first_name and last_name, and limit submitError fallback to a form-level alert.
+      depends_on: [T3]
+      status: pending
+      files:
+        - path: src/App.jsx
+          action: edit
+          purpose: Pass fieldErrors and preserve existing submitError props to the subscriber step.
+          symbols: [App]
+        - path: src/components/StepSubscriberForm.jsx
+          action: edit
+          purpose: Render independent first_name, last_name, and email errors without attributing a generic error to email.
+          symbols: [StepSubscriberForm, SubscriberNameFields, SubscriberEmailField]
+      acceptance_criteria:
+        - "first_name errors appear below the First Name input and add only that input's error border."
+        - "last_name errors appear below the Last Name input and add only that input's error border."
+        - "email errors remain on the Email Address input; a name-only backend error never appears under email."
+        - "A general submitError is displayed as a form-level fallback only when no matching field error exists."
+      security_notes:
+        - "A09: render returned messages as React text nodes; do not use raw HTML or dynamic markup."
+      test_scenarios:
+        - name: backend name errors render at name fields
+          type: integration
+          expected: First and last name inputs show their messages and email shows no generic Validation failed text.
+        - name: backend email error remains at email field
+          type: integration
+          expected: Email input shows its field message and name inputs remain unchanged.
+        - name: form-level fallback is independent of field errors
+          type: integration
+          expected: A submitError renders only as the form-level alert and is not duplicated onto email.
+        - name: function-length split preserves subscriber rendering
+          type: regression
+          expected: Extracted App and subscriber form helpers still render the same wizard behavior and field messages.
+    - id: T5
+      title: Add field validation regression coverage
+      description: Add Vitest tests for local subscriber validation and custom/standard API envelope normalization; add component tests if the React DOM stack is available through the test foundation.
+      depends_on: [T1, T2, T3, T4]
+      status: done
+      files:
+        - path: tests/validationHelpers.test.js
+          action: create
+          purpose: Verify independent local field validation behavior.
+          symbols: [getSubscriberValidationErrors]
+        - path: tests/subscriptionApi.test.js
+          action: create
+          purpose: Verify custom 400, standard 422, and generic error parsing without a live backend.
+          symbols: [createSubscription]
+      acceptance_criteria:
+        - "Tests cover missing and whitespace first_name/last_name, invalid email, custom 400 name mapping, custom 400 email mapping, and generic fallback."
+        - "npx vitest run or npm test passes in the repository."
+        - "npm run lint and npm run build pass after implementation."
+      test_scenarios:
+        - name: missing names produce field errors
+          type: unit
+          expected: The validation map contains both name keys and no generic submit text.
+        - name: custom 400 is mapped without generic email placement
+          type: unit
+          expected: The returned structured error identifies name and email fields precisely.
+        - name: standard 422 detail maps supported fields
+          type: unit
+          expected: A FastAPI detail array maps first_name, last_name, and email loc arrays to fieldErrors.
+        - name: malformed and unrelated API errors retain fallback
+          type: unit
+          expected: Generic or unrelated payloads produce no fabricated field entries and retain a safe message.
+        - name: invalid and empty email stays on email
+          type: unit
+          expected: Local email validation returns only an email key for empty and malformed values.
+        - name: editing an input clears only that field
+          type: unit
+          expected: updateCustomerInput removes only the edited field error and leaves the others unchanged.
+        - name: rendered name and email errors stay independent
+          type: component
+          expected: Name messages render under name inputs, email message under email, and generic submit text is form-level only.
+        - name: project lint and build remain green
+          type: unit
+          expected: npm run lint and npm run build exit with no errors.
+        - name: retest cycle two command evidence
+          type: unit
+          expected: npm test passes all tests, npm run build completes, and changed source/test files lint without findings.
+
+length_recheck:
+  scope: "src/App.jsx and src/components/StepSubscriberForm.jsx"
+  result: "passed"
+  prior_functions:
+    - "App: 5 lines"
+    - "StepSubscriberForm: 27 lines"
+  remaining_length_violations: []
+  test_evidence:
+    - "npm test: 3 test files passed, 12 tests passed"
+    - "npm run build: Vite production build passed"
+  unresolved_findings:
+    - "Full-project lint remains red in unchanged files; outside this length-only recheck"
+
+validation:
+  outcome: passed
+  summary: "Cycle 2 retest passed: 12/12 Vitest tests, the Vite production build, and changed-file ESLint are all green."
+  commands:
+    - "npm run lint"
+    - "npm run build"
+    - "npm test"
+    - "npx vitest run tests/subscriptionApi.test.js tests/validationHelpers.test.js tests/subscriberForm.test.jsx"
+    - "npx eslint src/App.jsx src/components/StepSubscriberForm.jsx src/hooks/useSubscriptionForm.js src/services/subscriptionApi.js src/utils/validationHelpers.js tests/validationHelpers.test.js tests/subscriptionApi.test.js tests/subscriberForm.test.jsx"
+  counts:
+    test_files: 3
+    tests_passed: 12
+    tests_failed: 0
+    build_passed: true
+    changed_file_lint_errors: 0
+    prior_full_project_lint_errors: 6
+  evidence:
+    git_status: "Modified application, test, documentation, package, and lock files; no git repository root metadata was available in the environment snapshot."
+    cycle_2_retest:
+      test_output: "3 test files passed; 12 tests passed; 0 tests failed."
+      build_output: "vite 8.4.1 built successfully; 2219 modules transformed."
+      changed_file_lint_output: "npx eslint exited 0 with no findings."
+    lint_findings:
+      - "src/components/ConfirmationCard.jsx: unused React import"
+      - "src/components/Header.jsx: unused React import"
+      - "src/components/StepAllergies.jsx: unused React import"
+      - "src/components/StepPlanSchedule.jsx: unused React import"
+      - "src/components/StepProgress.jsx: unused React import"
+      - "src/hooks/useAllergyOptions.js: set-state-in-effect rule violation"
+  unresolved_findings:
+    - "Full-project lint is not green because of findings in unchanged files."
+  function_length_fix:
+    status: implemented
+    changed_files:
+      - "src/App.jsx"
+      - "src/components/StepSubscriberForm.jsx"
+    evidence:
+      - "App 5-line span after extraction."
+      - "AppLayout 15-line span; no App function exceeds 30 lines."
+      - "StepSubscriberForm 27-line span after extraction."
+      - "PlanSummaryDetails 25-line span; no SubscriberForm function exceeds 30 lines."

@@ -1,4 +1,5 @@
 
+/** Provides HTTP access to subscription and allergy API resources. */
 import { normalizeAllergyOptions } from '../utils/payloadHelpers';
 
 const API_BASE_URL =
@@ -45,27 +46,78 @@ export async function createSubscription(payload) {
         },
         body: JSON.stringify(payload),
     });
-
-    console.log("Subscription API called")
-
     const data = await response.json().catch(() => ({}));
 
     if (!response.ok) {
-        console.log("Subscription API call failed")
-        // Parse FastAPI's standard 422 validation error array cleanly
-        if (response.status === 422 && Array.isArray(data.detail)) {
-            const firstError = data.detail[0];
-            const field = Array.isArray(firstError.loc)
-                ? firstError.loc.slice(1).join('.')
-                : 'input';
-            throw new Error(`${field}: ${firstError.msg}`);
-        }
-
-        throw new Error(
-            data.detail || data.message || `Request failed with status ${response.status}`
-        );
+        throw createSubscriptionError(response.status, data);
     }
-    console.log("Subscription API call success")
-
     return data;
+}
+
+/** Creates a safe, structured error for custom 400 and standard 422 responses. */
+function createSubscriptionError(status, data) {
+    const fieldErrors = parseFieldErrors(data);
+    const message = getFallbackMessage(status, data, fieldErrors);
+    const error = new Error(message);
+    error.fieldErrors = fieldErrors;
+    error.status = status;
+    return error;
+}
+
+/** Normalizes validation entries from custom 400 and standard 422 payloads. */
+function parseFieldErrors(data) {
+    const entries = Array.isArray(data.errors)
+        ? data.errors
+        : Array.isArray(data.detail)
+            ? data.detail
+            : [];
+    return entries.reduce((fieldErrors, entry) => {
+        const location = entry.location || entry.loc;
+        const field = getFieldName(location);
+        if (!field) return fieldErrors;
+        const message = entry.message || entry.msg;
+        if (typeof message === 'string' && message.trim()) {
+            fieldErrors[field] = message.trim();
+        }
+        return fieldErrors;
+    }, {});
+}
+
+/** Extracts the supported form field from array or dotted locations. */
+function getFieldName(location) {
+    const formFields = ['first_name', 'last_name', 'email'];
+    if (Array.isArray(location)) {
+        return location.find((part) => formFields.includes(part)) || '';
+    }
+    if (typeof location !== 'string') return '';
+    return location.split('.').find((part) => formFields.includes(part)) || '';
+}
+
+/** Selects a general message only when no field-specific message applies. */
+function getFallbackMessage(status, data, fieldErrors) {
+    if (Object.keys(fieldErrors).length === 0) {
+        if (typeof data.detail === 'string') return data.detail;
+        if (typeof data.message === 'string' && data.message.trim()) {
+            return data.message.trim();
+        }
+        if (Array.isArray(data.detail) && data.detail[0]) {
+            const detail = data.detail[0];
+            const message = detail.msg || 'Validation failed';
+            const location = Array.isArray(detail.loc) ? detail.loc.slice(1).join('.') : '';
+            return location ? `${location}: ${message}` : message;
+        }
+        return `Request failed with status ${status}`;
+    }
+    if (typeof data.message === 'string' && data.message.trim()) {
+        return data.message.trim();
+    }
+    if (Array.isArray(data.detail) && data.detail[0]) {
+        const firstError = data.detail[0];
+        const field = getFieldName(firstError.loc);
+        const message = firstError.msg;
+        if (typeof message === 'string' && message.trim()) {
+            return field ? `${field}: ${message.trim()}` : message.trim();
+        }
+    }
+    return '';
 }
