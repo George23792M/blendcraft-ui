@@ -14,3 +14,14 @@
 Sources: full project scan
 Verified: 2026-12-10
 
+## 2026-12-11 - Explaining the React code flow
+- Trigger: User asked how components and the code flow demonstrate core React concepts.
+- What worked: Reading the app entry, root component, both custom hooks, wizard steps, payload helpers, and API service showed the full state/props/event/request cycle.
+- What went wrong / was missing: The prior KB described module roles and broad data flow, but did not yet explain controlled inputs, one-way props, conditional rendering, hook effects, cleanup, and local component state as concepts.
+- Lesson (actionable rule for next time): For React walkthrough requests, trace one user interaction from JSX input through callback and state setter to re-render, then follow navigation/submission through service response and conditional UI.
+- KB files changed: index.md, architecture.md, components/subscription-wizard.md, engineering-problems.md, learnings.md
+- Confidence: high
+
+Sources: src/main.jsx, src/App.jsx, src/hooks/, src/components/, src/services/subscriptionApi.js, src/utils/payloadHelpers.js
+Verified: 2026-12-11
+

@@ -1,4 +1,4 @@
-Last scan: 2026-12-10
+Last scan: 2026-12-11
 Commit: none
 
 # BlendCraft UI Knowledge Base
@@ -15,11 +15,8 @@ Commit: none
 - [Reflection learnings](learnings.md)
 
 ## Scanned areas
-- Project README and package scripts
-- React entry point, app shell, hooks, components, utilities, configuration, and API service
-- Vite, ESLint, Tailwind, environment, and HTML setup
-- Public assets and project test-file search
-- JavaScript/TypeScript coding standards and global lessons
+- Targeted React code-flow scan: entry point, app shell, wizard hooks and step components, payload/validation utilities, and API service
+- Existing KB and engineering findings reviewed; Design Intelligence signals re-evaluated against source
 
 ## Known gaps
 - Project README remains the Vite template and does not document BlendCraft workflows or setup.
@@ -30,5 +27,5 @@ Commit: none
 - The repository has no Git metadata, so a commit hash cannot be recorded or source changes compared.
 
 Sources: project root, src/, package.json, README.md, environment and configuration files
-Verified: 2026-12-10
+Verified: 2026-12-11
 

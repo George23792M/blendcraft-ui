@@ -30,9 +30,28 @@ flowchart LR
 ## Data flow
 User input updates form state in `useSubscriptionForm`. Step navigation validates plan dates and calorie bounds. Allergy selections update API-ready dietary flags. At submission, the payload helper trims names and email and converts numeric values, then `createSubscription` POSTs JSON. A successful response replaces the wizard with `ConfirmationCard`.
 
+## React code flow
+1. `src/main.jsx` mounts `<App />` into the document's `root` element with `createRoot` and wraps it in `StrictMode`.
+2. `App` calls `useSubscriptionForm()` and `useAllergyOptions()`. These custom hooks keep the wizard's shared form state and the independently loaded allergy state out of the display components.
+3. `App` passes current values and event-handler functions to each child as props. It renders one step based on `form.step`; after a successful submission, `form.apiResponse` switches the wizard view to `ConfirmationCard`.
+4. Inputs are controlled by React state: their `value` comes from props, and `onChange` calls a callback from `App`. That callback updates state in `useSubscriptionForm`, causing React to render the affected UI with the new values.
+5. Navigation callbacks call `goToStep`. It checks step-one validity before moving to any step after step one. `StepProgress` also accepts clicks on its three progress segments, so navigation is not limited to the buttons at the bottom of each step.
+6. The allergies hook starts its request in `useEffect`. It uses `useCallback` for the loader referenced by the effect, shows fallback options on an empty/error response, and aborts the in-flight request during effect cleanup.
+7. The final form's `onSubmit` prevents browser navigation, builds and validates the API payload, then awaits the service call. While awaiting, state controls the disabled/loading submit button. Success stores the response and displays the confirmation; failure stores an error for the form.
+
+## React concepts visible in this project
+- **Function components and JSX:** `App`, `StepPlanSchedule`, and the other components return UI descriptions; JSX expressions such as `{form.step === 1 && <StepPlanSchedule ... />}` conditionally include elements.
+- **Props and one-way data flow:** `App` owns shared form state and passes values down. Child components notify it by calling passed handlers rather than changing the parent's state directly.
+- **State and re-rendering:** `useState` in `useSubscriptionForm` holds wizard values, step, errors, request status, and response. Setters use functional updates (`setFormData(prev => ...)`) to derive a new state from the previous one.
+- **Controlled inputs:** date, calorie, name, and email fields render the value from state and call an `onChange` handler to update it.
+- **Conditional rendering and lists:** the active wizard step and confirmation are conditional; plans, calorie presets, allergy options, and progress segments use `.map()` with stable `key` props.
+- **Hooks and effects:** the custom hooks group reusable stateful behavior. `useEffect` loads allergens after mount and returns cleanup that aborts the request; `useCallback` keeps the loader identity stable for the effect dependency.
+- **Local component state:** `SubscriberNameFields` uses its own `useState` for showing or hiding optional name fields; this display-only state does not belong to the shared subscription form.
+- **Async events:** form submission awaits a promise from the API service and updates loading, error, and response state around the request.
+
 ## Routing
 There is no router dependency or URL route handling. Wizard position is local React state (`step` 1–3).
 
-Sources: index.html, src/main.jsx, src/App.jsx, src/hooks/useSubscriptionForm.js, src/hooks/useAllergyOptions.js, src/services/subscriptionApi.js
-Verified: 2026-12-10
+Sources: index.html, src/main.jsx, src/App.jsx, src/hooks/useSubscriptionForm.js, src/hooks/useAllergyOptions.js, src/components/StepProgress.jsx, src/components/StepPlanSchedule.jsx, src/components/StepAllergies.jsx, src/components/StepSubscriberForm.jsx, src/components/ConfirmationCard.jsx, src/services/subscriptionApi.js, src/utils/payloadHelpers.js
+Verified: 2026-12-11
 
